@@ -33,6 +33,12 @@ class MathBlockCanvas {
         // Track last added block position for auto-placement
         this.lastBlockPosition = { x: 30, y: 100 };
 
+        // Mobile/touch state
+        this.isMobile = false;
+        this.touchStartTime = 0;
+        this.longPressTimeout = null;
+        this.longPressDuration = 500; // ms for long press to delete
+
         // Group colors
         this.groupColors = [
             '#9b59b6', // purple
@@ -50,10 +56,62 @@ class MathBlockCanvas {
     }
 
     init() {
+        this.checkMobile();
         this.setupPaletteListeners();
         this.setupCanvasListeners();
         this.setupKeyboardListeners();
+        this.setupMobileMenu();
         this.createToastContainer();
+
+        // Re-check mobile on resize
+        window.addEventListener('resize', () => this.checkMobile());
+    }
+
+    checkMobile() {
+        this.isMobile = window.matchMedia('(max-width: 768px)').matches ||
+                        window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    setupMobileMenu() {
+        const menuToggle = document.getElementById('mobileMenuToggle');
+        const palette = document.getElementById('palette');
+        const overlay = document.getElementById('mobileOverlay');
+        const closeBtn = document.getElementById('paletteClose');
+
+        if (!menuToggle || !palette || !overlay) return;
+
+        const openPalette = () => {
+            palette.classList.add('open');
+            menuToggle.classList.add('active');
+            overlay.classList.add('visible');
+            document.body.style.overflow = 'hidden';
+        };
+
+        const closePalette = () => {
+            palette.classList.remove('open');
+            menuToggle.classList.remove('active');
+            overlay.classList.remove('visible');
+            document.body.style.overflow = '';
+        };
+
+        menuToggle.addEventListener('click', () => {
+            if (palette.classList.contains('open')) {
+                closePalette();
+            } else {
+                openPalette();
+            }
+        });
+
+        // Close palette when clicking overlay
+        overlay.addEventListener('click', closePalette);
+
+        // Close button
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closePalette);
+        }
+
+        // Close palette when dragging a block out (for mobile UX)
+        this.closeMobilePalette = closePalette;
     }
 
     createToastContainer() {
@@ -151,14 +209,26 @@ class MathBlockCanvas {
         const paletteBlocks = document.querySelectorAll('.palette-block');
 
         paletteBlocks.forEach(block => {
+            // Mouse events
             block.addEventListener('mousedown', (e) => this.startDragFromPalette(e, block));
+
+            // Touch events
+            block.addEventListener('touchstart', (e) => this.startDragFromPalette(e, block), { passive: false });
         });
     }
 
     setupCanvasListeners() {
+        // Mouse events
         this.canvas.addEventListener('mousedown', (e) => this.onCanvasMouseDown(e));
         document.addEventListener('mousemove', (e) => this.onMouseMove(e));
         document.addEventListener('mouseup', (e) => this.onMouseUp(e));
+
+        // Touch events
+        this.canvas.addEventListener('touchstart', (e) => this.onCanvasTouchStart(e), { passive: false });
+        document.addEventListener('touchmove', (e) => this.onTouchMove(e), { passive: false });
+        document.addEventListener('touchend', (e) => this.onTouchEnd(e));
+        document.addEventListener('touchcancel', (e) => this.onTouchEnd(e));
+
         document.addEventListener('selectstart', (e) => {
             if (this.draggedBlock || this.isSelecting) e.preventDefault();
         });
@@ -251,6 +321,65 @@ class MathBlockCanvas {
             this.deselectAll(); // Deselect any selected blocks
             this.startSelection(e);
         }
+    }
+
+    onCanvasTouchStart(e) {
+        // Only start selection if touching directly on the canvas (not on a block)
+        if (e.target === this.canvas || e.target.classList.contains('canvas-hint') ||
+            e.target.classList.contains('hint-main') || e.target.classList.contains('hint-tips')) {
+            this.deselectAll();
+            // Convert touch to mouse-like event
+            const touch = e.touches[0];
+            const mouseEvent = {
+                clientX: touch.clientX,
+                clientY: touch.clientY,
+                target: e.target
+            };
+            this.startSelection(mouseEvent);
+            e.preventDefault();
+        }
+    }
+
+    onTouchMove(e) {
+        if (!this.draggedBlock && !this.isSelecting) return;
+
+        e.preventDefault();
+
+        const touch = e.touches[0];
+        const mouseEvent = {
+            clientX: touch.clientX,
+            clientY: touch.clientY
+        };
+
+        this.onMouseMove(mouseEvent);
+    }
+
+    onTouchEnd(e) {
+        // Clear any long press timeout
+        if (this.longPressTimeout) {
+            clearTimeout(this.longPressTimeout);
+            this.longPressTimeout = null;
+        }
+
+        // Use changedTouches for the final position
+        const touch = e.changedTouches ? e.changedTouches[0] : null;
+        const mouseEvent = touch ? {
+            clientX: touch.clientX,
+            clientY: touch.clientY
+        } : { clientX: 0, clientY: 0 };
+
+        this.onMouseUp(mouseEvent);
+    }
+
+    // Helper to get coordinates from either mouse or touch event
+    getEventCoords(e) {
+        if (e.touches && e.touches.length > 0) {
+            return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        if (e.changedTouches && e.changedTouches.length > 0) {
+            return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
     }
 
     startSelection(e) {
@@ -488,21 +617,36 @@ class MathBlockCanvas {
         const type = paletteBlock.dataset.type;
         const value = paletteBlock.dataset.value;
 
+        // Get coordinates from mouse or touch event
+        const coords = this.getEventCoords(e);
+
         // Create a new block on the canvas
         const block = this.createBlock(type, value);
 
         // Mark as new for auto-edit behavior
         block.dataset.isNew = 'true';
 
-        // Position it at the mouse
+        // Position it at the touch/mouse point
         const canvasRect = this.canvas.getBoundingClientRect();
-        block.style.left = (e.clientX - canvasRect.left - 25) + 'px';
-        block.style.top = (e.clientY - canvasRect.top - 25) + 'px';
+        const offsetSize = this.isMobile ? 30 : 25;
+        block.style.left = (coords.x - canvasRect.left - offsetSize) + 'px';
+        block.style.top = (coords.y - canvasRect.top - offsetSize) + 'px';
 
         // Start dragging
         this.draggedBlock = block;
-        this.dragOffset = { x: 25, y: 25 };
+        this.dragOffset = { x: offsetSize, y: offsetSize };
         block.classList.add('dragging');
+        if (this.isMobile) {
+            block.classList.add('touch-dragging');
+        }
+
+        // Close mobile palette when starting to drag
+        if (this.isMobile && this.closeMobilePalette) {
+            this.closeMobilePalette();
+        }
+
+        // Add dragging class to app for preventing text selection
+        document.querySelector('.app').classList.add('dragging');
 
         // Hide hint
         const hint = this.canvas.querySelector('.canvas-hint');
@@ -539,8 +683,11 @@ class MathBlockCanvas {
         // Add connection points
         this.addConnectionPoints(block, type);
 
-        // Add drag listener
+        // Add drag listener (mouse)
         block.addEventListener('mousedown', (e) => this.startDragBlock(e, block));
+
+        // Add drag listener (touch)
+        block.addEventListener('touchstart', (e) => this.startDragBlockTouch(e, block), { passive: false });
 
         // Click to select block (and edit for number/variable blocks)
         block.addEventListener('click', (e) => {
@@ -767,6 +914,60 @@ class MathBlockCanvas {
         this.breakConnections(block);
     }
 
+    startDragBlockTouch(e, block) {
+        if (e.target.classList.contains('connection-point')) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const touch = e.touches[0];
+        const rect = block.getBoundingClientRect();
+
+        // Track touch start time for long press detection
+        this.touchStartTime = Date.now();
+        this.touchStartBlock = block;
+
+        // Set up long press for deletion
+        this.longPressTimeout = setTimeout(() => {
+            // Long press detected - delete the block
+            if (this.touchStartBlock && !this.draggedBlock?.classList.contains('dragging')) {
+                this.deleteBlock(this.touchStartBlock);
+                this.showToast('Block deleted', () => this.undo());
+                this.touchStartBlock = null;
+            }
+        }, this.longPressDuration);
+
+        this.draggedBlock = block;
+        this.dragOffset = {
+            x: touch.clientX - rect.left,
+            y: touch.clientY - rect.top
+        };
+
+        // Store original positions for group dragging
+        const group = this.getBlockGroup(block);
+        if (group) {
+            group.blocks.forEach(b => {
+                b.dataset.originalX = b.style.left;
+                b.dataset.originalY = b.style.top;
+            });
+        } else {
+            block.dataset.originalX = block.style.left;
+            block.dataset.originalY = block.style.top;
+        }
+
+        block.classList.add('dragging');
+        block.classList.add('touch-dragging');
+
+        // Add dragging class to app
+        document.querySelector('.app').classList.add('dragging');
+
+        // Show delete zone
+        document.getElementById('palette').classList.add('drag-active');
+
+        // Break existing connections when dragging
+        this.breakConnections(block);
+    }
+
     onMouseMove(e) {
         if (this.isSelecting) {
             this.updateSelection(e);
@@ -774,6 +975,12 @@ class MathBlockCanvas {
         }
 
         if (!this.draggedBlock) return;
+
+        // Cancel long press if we're moving (user is dragging, not long-pressing)
+        if (this.longPressTimeout) {
+            clearTimeout(this.longPressTimeout);
+            this.longPressTimeout = null;
+        }
 
         const canvasRect = this.canvas.getBoundingClientRect();
         let newX = e.clientX - canvasRect.left - this.dragOffset.x;
@@ -889,10 +1096,15 @@ class MathBlockCanvas {
 
             this.draggedBlock.classList.remove('dragging');
             this.draggedBlock.classList.remove('delete-hover');
+            this.draggedBlock.classList.remove('touch-dragging');
             delete this.draggedBlock.dataset.isNew;
         }
 
         this.draggedBlock = null;
+        this.touchStartBlock = null;
+
+        // Remove dragging class from app
+        document.querySelector('.app')?.classList.remove('dragging');
     }
 
     didPositionChange(block, group) {

@@ -6,8 +6,20 @@
     <title>Math Block Canvas</title>
 </head>
 <body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Toggle block palette">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <!-- Mobile Overlay -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
     <div class="app">
         <aside class="palette" id="palette">
+            <!-- Mobile Close Button -->
+            <button class="palette-close" id="paletteClose" aria-label="Close palette">×</button>
             <div class="delete-zone">
                 <div class="delete-zone-icon">×</div>
                 <div class="delete-zone-text">Drop to delete</div>
@@ -54,9 +66,13 @@
         <main class="canvas" id="canvas">
             <div class="canvas-hint">
                 <div class="hint-main">Drag blocks here to build expressions</div>
-                <div class="hint-tips">
+                <div class="hint-tips hint-desktop">
                     <span>Drag to select</span>
                     <span>Double-click to delete</span>
+                </div>
+                <div class="hint-tips hint-mobile">
+                    <span>Tap menu for blocks</span>
+                    <span>Long-press to delete</span>
                 </div>
             </div>
         </main>
