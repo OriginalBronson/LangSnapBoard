@@ -1,0 +1,433 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+}
+
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+/* Palette Sidebar */
+.palette {
+    width: 200px;
+    background: #16213e;
+    padding: 20px;
+    overflow-y: auto;
+    border-right: 2px solid #0f3460;
+    position: relative;
+}
+
+/* Delete Zone Overlay */
+.delete-zone {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 68, 68, 0.15);
+    border: 2px dashed #ff4444;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.palette.drag-active .delete-zone {
+    opacity: 1;
+}
+
+.delete-zone-icon {
+    font-size: 3rem;
+    color: #ff4444;
+    line-height: 1;
+}
+
+.delete-zone-text {
+    color: #ff4444;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.palette h2 {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    color: #e94560;
+}
+
+.palette-section {
+    margin-bottom: 20px;
+}
+
+.palette-section h3 {
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.palette-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.palette-block {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+    border: 2px solid #e94560;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: bold;
+    cursor: grab;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.palette-block:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+}
+
+.palette-block.fraction-bar {
+    width: 60px;
+    font-size: 1.5rem;
+}
+
+.palette-block.number-block {
+    width: 50px;
+    color: #f39c12;
+    border-color: #f39c12;
+}
+
+.palette-block.variable {
+    font-style: italic;
+    color: #4ecdc4;
+    border-color: #4ecdc4;
+}
+
+/* Canvas Area */
+.canvas {
+    flex: 1;
+    position: relative;
+    background:
+        linear-gradient(rgba(15, 52, 96, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 52, 96, 0.3) 1px, transparent 1px);
+    background-size: 20px 20px;
+    overflow: hidden;
+}
+
+.canvas-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #444;
+    text-align: center;
+    pointer-events: none;
+}
+
+.hint-main {
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+}
+
+.hint-tips {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    font-size: 0.85rem;
+    color: #333;
+}
+
+.hint-tips span {
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+}
+
+/* Canvas Blocks */
+.block {
+    position: absolute;
+    min-width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border: 2px solid #e94560;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: bold;
+    cursor: grab;
+    user-select: none;
+    z-index: 10;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.block:hover {
+    box-shadow: 0 0 20px rgba(233, 69, 96, 0.4);
+}
+
+.block.dragging {
+    cursor: grabbing;
+    z-index: 1000;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.block.variable {
+    font-style: italic;
+    color: #4ecdc4;
+    border-color: #4ecdc4;
+}
+
+.block.fraction {
+    min-width: 70px;
+    height: 10px;
+    border-radius: 5px;
+    background: #e94560;
+}
+
+.block.number {
+    min-width: 50px;
+    padding: 0 12px;
+    border-color: #f39c12;
+}
+
+.block.number:hover {
+    box-shadow: 0 0 20px rgba(243, 156, 18, 0.4);
+}
+
+.block.number.editing {
+    padding: 0;
+}
+
+.block-input {
+    width: 60px;
+    height: 100%;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-align: center;
+    outline: none;
+    font-family: inherit;
+}
+
+.block-input::placeholder {
+    color: #666;
+}
+
+/* Connection Points */
+.connection-point {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: #333;
+    border: 2px solid #666;
+    border-radius: 50%;
+    opacity: 0;
+    transition: all 0.2s ease;
+    z-index: 5;
+}
+
+.block:hover .connection-point,
+.block.dragging .connection-point {
+    opacity: 1;
+}
+
+.connection-point.left {
+    left: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.connection-point.right {
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.connection-point.top {
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.connection-point.bottom {
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.connection-point.active {
+    background: #4ecdc4;
+    border-color: #4ecdc4;
+    box-shadow: 0 0 10px #4ecdc4;
+    opacity: 1;
+}
+
+.connection-point.highlight {
+    background: #ffeb3b;
+    border-color: #ffeb3b;
+    box-shadow: 0 0 15px #ffeb3b;
+    opacity: 1;
+    transform: scale(1.5);
+}
+
+.connection-point.left.highlight,
+.connection-point.right.highlight {
+    transform: translateY(-50%) scale(1.5);
+}
+
+.connection-point.top.highlight,
+.connection-point.bottom.highlight {
+    transform: translateX(-50%) scale(1.5);
+}
+
+/* Connection Lines */
+.connection-line {
+    position: absolute;
+    background: #4ecdc4;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.connection-line.horizontal {
+    height: 3px;
+    border-radius: 2px;
+}
+
+.connection-line.vertical {
+    width: 3px;
+    border-radius: 2px;
+}
+
+/* Block Groups */
+.block-group {
+    position: absolute;
+    pointer-events: none;
+}
+
+/* Delete zone indicator */
+.block.delete-hover {
+    border-color: #ff4444;
+    background: linear-gradient(135deg, #441111 0%, #220808 100%);
+    opacity: 0.7;
+}
+
+/* Snap preview */
+.snap-preview {
+    position: absolute;
+    border: 2px dashed #4ecdc4;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.5;
+}
+
+/* Selection Box (Marquee) */
+.selection-box {
+    position: absolute;
+    border: 2px dashed #4ecdc4;
+    background: rgba(78, 205, 196, 0.1);
+    pointer-events: none;
+    z-index: 500;
+}
+
+/* Selected blocks (during marquee selection) */
+.block.marquee-selected {
+    border-color: #4ecdc4;
+    box-shadow: 0 0 20px rgba(78, 205, 196, 0.6);
+}
+
+/* Single block selection (click to select) */
+.block.selected {
+    border-color: #ffeb3b;
+    box-shadow: 0 0 25px rgba(255, 235, 59, 0.6);
+}
+
+/* Grouped blocks */
+.block.grouped {
+    --group-color: #9b59b6;
+    border-color: var(--group-color);
+    box-shadow: 0 0 25px color-mix(in srgb, var(--group-color) 35%, transparent);
+}
+
+.block.grouped:hover {
+    box-shadow: 0 0 30px color-mix(in srgb, var(--group-color) 50%, transparent);
+}
+
+/* Snap highlight for groups */
+.block.snap-highlight {
+    box-shadow: 0 0 35px color-mix(in srgb, var(--group-color, #ffeb3b) 70%, transparent);
+}
+
+.block.snap-highlight:not(.grouped) {
+    box-shadow: 0 0 25px rgba(255, 235, 59, 0.7);
+}
+
+/* Toast Notifications */
+#toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    background: #16213e;
+    border: 1px solid #4ecdc4;
+    border-radius: 8px;
+    padding: 12px 20px;
+    color: #eee;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transform: translateX(100%);
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.toast-undo-btn {
+    background: transparent;
+    border: 1px solid #4ecdc4;
+    color: #4ecdc4;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.toast-undo-btn:hover {
+    background: #4ecdc4;
+    color: #16213e;
+}

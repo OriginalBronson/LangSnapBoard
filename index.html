@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Block Canvas</title>
+</head>
+<body>
+    <div class="app">
+        <aside class="palette" id="palette">
+            <div class="delete-zone">
+                <div class="delete-zone-icon">×</div>
+                <div class="delete-zone-text">Drop to delete</div>
+            </div>
+            <h2>Blocks</h2>
+            <div class="palette-section">
+                <h3>Numbers</h3>
+                <div class="palette-blocks">
+                    <div class="palette-block number-block" data-type="number" data-value="0">#</div>
+                </div>
+            </div>
+            <div class="palette-section">
+                <h3>Operators</h3>
+                <div class="palette-blocks">
+                    <div class="palette-block" data-type="operator" data-value="+">+</div>
+                    <div class="palette-block" data-type="operator" data-value="-">−</div>
+                    <div class="palette-block" data-type="operator" data-value="*">×</div>
+                    <div class="palette-block" data-type="operator" data-value="=">=</div>
+                </div>
+            </div>
+            <div class="palette-section">
+                <h3>Fraction Bar</h3>
+                <div class="palette-blocks">
+                    <div class="palette-block fraction-bar" data-type="fraction" data-value="/">―</div>
+                </div>
+            </div>
+            <div class="palette-section">
+                <h3>Variables</h3>
+                <div class="palette-blocks">
+                    <div class="palette-block variable" data-type="variable" data-value="_">_</div>
+                    <div class="palette-block variable" data-type="variable" data-value="x">x</div>
+                    <div class="palette-block variable" data-type="variable" data-value="y">y</div>
+                    <div class="palette-block variable" data-type="variable" data-value="n">n</div>
+                </div>
+            </div>
+            <div class="palette-section">
+                <h3>Grouping</h3>
+                <div class="palette-blocks">
+                    <div class="palette-block" data-type="paren" data-value="(">(</div>
+                    <div class="palette-block" data-type="paren" data-value=")">)</div>
+                </div>
+            </div>
+        </aside>
+        <main class="canvas" id="canvas">
+            <div class="canvas-hint">
+                <div class="hint-main">Drag blocks here to build expressions</div>
+                <div class="hint-tips">
+                    <span>Drag to select</span>
+                    <span>Double-click to delete</span>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
