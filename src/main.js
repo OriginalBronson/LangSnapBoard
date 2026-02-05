@@ -524,6 +524,10 @@ class MathBlockCanvas {
             block.classList.add('variable');
             // Display blank for "_" placeholder, otherwise show the value
             block.textContent = value === '_' ? '' : value;
+        } else if (type === 'concept') {
+            block.classList.add('concept');
+            // Display blank for "_" placeholder, otherwise show the value
+            block.textContent = value === '_' ? '' : value;
         } else if (type === 'operator') {
             // Use proper display symbols
             const symbols = { '+': '+', '-': '−', '*': '×', '=': '=' };
@@ -551,11 +555,13 @@ class MathBlockCanvas {
                 } else {
                     this.selectBlock(block);
                 }
-                // Edit number/variable blocks only on simple click
+                // Edit number/variable/concept blocks only on simple click
                 if (type === 'number' && !addToSelection) {
                     this.editNumberBlock(block);
                 } else if (type === 'variable' && !addToSelection) {
                     this.editVariableBlock(block);
+                } else if (type === 'concept' && !addToSelection) {
+                    this.editConceptBlock(block);
                 }
             }
         });
@@ -721,6 +727,68 @@ class MathBlockCanvas {
         input.addEventListener('mousedown', (e) => e.stopPropagation());
     }
 
+    editConceptBlock(block) {
+        if (block.classList.contains('editing')) return;
+
+        block.classList.add('editing');
+
+        const currentValue = block.dataset.value || '';
+        // Don't show "_" in the input field
+        const displayValue = currentValue === '_' ? '' : currentValue;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'block-input';
+        input.value = displayValue;
+        input.placeholder = 'concept';
+        input.style.width = '100px';
+
+        // Clear the block content and add input
+        block.textContent = '';
+        block.appendChild(input);
+
+        // Re-add connection points
+        this.addConnectionPoints(block, 'concept');
+
+        input.focus();
+        input.select();
+
+        const finishEdit = () => {
+            const newValue = input.value.trim();
+            block.classList.remove('editing');
+
+            // Remove input and connection points
+            block.innerHTML = '';
+
+            // Set new value
+            if (newValue) {
+                block.dataset.value = newValue;
+                block.textContent = newValue;
+            } else {
+                // Empty input means blank concept
+                block.dataset.value = '_';
+                block.textContent = '';
+            }
+
+            // Re-add connection points
+            this.addConnectionPoints(block, 'concept');
+        };
+
+        input.addEventListener('blur', finishEdit);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                input.blur();
+            } else if (e.key === 'Escape') {
+                input.value = displayValue;
+                input.blur();
+            }
+        });
+
+        // Prevent drag while editing
+        input.addEventListener('mousedown', (e) => e.stopPropagation());
+    }
+
     addConnectionPoints(block, type) {
         const positions = ['left', 'right', 'top', 'bottom'];
 
@@ -845,13 +913,16 @@ class MathBlockCanvas {
             // Track block creation for undo
             this.trackBlockCreation(this.draggedBlock);
 
-            // Auto-edit new number/variable blocks
+            // Auto-edit new number/variable/concept blocks
             if (blockType === 'number') {
                 const blockToEdit = this.draggedBlock;
                 setTimeout(() => this.editNumberBlock(blockToEdit), 50);
             } else if (blockType === 'variable') {
                 const blockToEdit = this.draggedBlock;
                 setTimeout(() => this.editVariableBlock(blockToEdit), 50);
+            } else if (blockType === 'concept') {
+                const blockToEdit = this.draggedBlock;
+                setTimeout(() => this.editConceptBlock(blockToEdit), 50);
             }
         } else {
             // Try to snap to nearby blocks
@@ -866,13 +937,16 @@ class MathBlockCanvas {
                 this.lastBlockPosition.y = parseFloat(this.draggedBlock.style.top);
             }
 
-            // Auto-edit new number/variable blocks
+            // Auto-edit new number/variable/concept blocks
             if (wasNewBlock && blockType === 'number') {
                 const blockToEdit = this.draggedBlock;
                 setTimeout(() => this.editNumberBlock(blockToEdit), 50);
             } else if (wasNewBlock && blockType === 'variable') {
                 const blockToEdit = this.draggedBlock;
                 setTimeout(() => this.editVariableBlock(blockToEdit), 50);
+            } else if (wasNewBlock && blockType === 'concept') {
+                const blockToEdit = this.draggedBlock;
+                setTimeout(() => this.editConceptBlock(blockToEdit), 50);
             }
         }
 
