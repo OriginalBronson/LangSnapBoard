@@ -1782,86 +1782,12 @@ class MathBlockCanvas {
     }
 
     // Evaluate selected expression
+    // NOTE: Math computation disabled for MVP. Full implementation preserved
+    // in parseAndEvaluate(), blockToExpressionToken(), safeEvaluate(), and
+    // formatResult() below — ready to re-enable when needed.
     evaluateSelectedExpression() {
-        const blocks = this.getSelectedBlocks();
-        if (blocks.length === 0) {
-            this.showToast('No blocks selected');
-            return;
-        }
-
-        // Sort blocks by x position (left to right)
-        const sortedBlocks = [...blocks].sort((a, b) => {
-            return parseFloat(a.style.left) - parseFloat(b.style.left);
-        });
-
-        // Debug: show what we're working with
-        const types = sortedBlocks.map(b => `${b.dataset.type}:${b.dataset.value}`).join(', ');
-        console.log('Evaluating blocks:', types);
-
-        // Find the equals sign
-        const equalsIndex = sortedBlocks.findIndex(b =>
-            b.dataset.type === 'operator' && b.dataset.value === '='
-        );
-
-        if (equalsIndex === -1) {
-            this.showToast('No equals sign found. Select blocks including "="');
-            return;
-        }
-
-        // Get blocks before the equals sign (the expression)
-        const expressionBlocks = sortedBlocks.slice(0, equalsIndex);
-        const equalsBlock = sortedBlocks[equalsIndex];
-
-        if (expressionBlocks.length === 0) {
-            this.showToast('No expression to evaluate');
-            return;
-        }
-
-        // Parse and evaluate the expression
-        try {
-            const result = this.parseAndEvaluate(expressionBlocks);
-
-            if (result === null || isNaN(result)) {
-                this.showToast('Could not evaluate expression');
-                return;
-            }
-
-            // Show what was evaluated (for debugging)
-            const exprStr = expressionBlocks.map(b => b.dataset.value).join(' ');
-            console.log(`Evaluated: ${exprStr} = ${result}`);
-
-            // Create result block to the right of equals sign
-            const resultBlock = this.createBlock('number', String(result));
-
-            // Position it to the right of the equals sign
-            const equalsRight = parseFloat(equalsBlock.style.left) + equalsBlock.offsetWidth;
-            const equalsTop = parseFloat(equalsBlock.style.top);
-            resultBlock.style.left = (equalsRight + 10) + 'px';
-            resultBlock.style.top = equalsTop + 'px';
-
-            // Update display for number block
-            const cps = resultBlock.querySelectorAll('.connection-point');
-            cps.forEach(cp => cp.remove());
-            resultBlock.textContent = this.formatResult(result);
-            resultBlock.dataset.value = String(result);
-            this.addConnectionPoints(resultBlock, 'number');
-
-            // Track creation for undo
-            this.trackBlockCreation(resultBlock);
-
-            // Update last block position
-            this.lastBlockPosition.x = parseFloat(resultBlock.style.left) + resultBlock.offsetWidth + 10;
-            this.lastBlockPosition.y = equalsTop;
-
-            // Hide hint
-            const hint = this.canvas.querySelector('.canvas-hint');
-            if (hint) hint.style.display = 'none';
-
-            this.showToast(`Result: ${this.formatResult(result)}`);
-        } catch (error) {
-            this.showToast('Error evaluating expression');
-            console.error('Evaluation error:', error);
-        }
+        this.showToast('Math evaluation coming soon!');
+        return;
     }
 
     // Parse blocks into expression and evaluate
